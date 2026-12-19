@@ -42,6 +42,15 @@ jobs:
       - run: echo "DB_PASSWORD=ci_only_pw" > .env
       - run: docker compose -f compose.stack.yaml build
       - run: docker compose -f compose.stack.yaml up -d
-      - run: sleep 20
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/api/info; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Stack không phản hồi sau 60 giây"
+          exit 1
       - run: docker compose -f compose.stack.yaml ps -a
       - run: docker compose -f compose.stack.yaml down -v
