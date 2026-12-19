@@ -34,6 +34,9 @@ jobs:
   stack:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     env:
       GIT_SHA: ${{ github.sha }}
     steps:
@@ -51,6 +54,17 @@ jobs:
           done
           echo "Stack không phản hồi sau 60 giây"
           exit 1
+
+      - name: Đăng nhập GHCR
+        if: github.ref == 'refs/heads/main'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      
+      - name: Đẩy image api
+        if: github.ref == 'refs/heads/main'
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          docker tag crud-api:local ghcr.io/$OWNER/crud-api:$GIT_SHA
+          docker push ghcr.io/$OWNER/crud-api:$GIT_SHA
       - name: In log khi lỗi
         if: failure()
         run: |
