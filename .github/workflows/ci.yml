@@ -52,5 +52,12 @@ jobs:
           done
           echo "Stack không phản hồi sau 60 giây"
           exit 1
-      - run: docker compose -f compose.stack.yaml ps -a
-      - run: docker compose -f compose.stack.yaml down -v
+      - name: In log khi lỗi
+        if: failure()
+        run: |
+          docker compose -f compose.stack.yaml ps -a
+          docker compose -f compose.stack.yaml logs
+
+      - name: Dọn dẹp
+        if: always()
+        run: docker compose -f compose.stack.yaml down -v
