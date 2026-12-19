@@ -39,6 +39,7 @@ jobs:
       packages: write
     env:
       GIT_SHA: ${{ github.sha }}
+      BUILDX_NO_DEFAULT_ATTESTATIONS: 1
     steps:
       - uses: actions/checkout@v5
       - run: echo "DB_PASSWORD=ci_only_pw" > .env
