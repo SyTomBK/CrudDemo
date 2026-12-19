@@ -6,5 +6,6 @@ jobs:
   hello: 
     runs-on: ubuntu-latest
     steps: 
+      - uses: actions/checkout@v5
       - run: echo "Xin chao từ runner"
       - run: ls -la
