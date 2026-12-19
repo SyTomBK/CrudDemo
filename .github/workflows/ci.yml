@@ -31,3 +31,17 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+  
+  stack:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    env:
+      GIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: echo "DB_PASSWORD=ci_only_pw" > .env
+      - run: docker compose -f compose.stack.yaml build
+      - run: docker compose -f compose.stack.yaml up -d
+      - run: sleep 20
+      - run: docker compose -f compose.stack.yaml ps -a
+      - run: docker compose -f compose.stack.yaml down -v
