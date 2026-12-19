@@ -2,10 +2,16 @@ name: CI
 
 on: push
 
-jobs: 
-  hello: 
+jobs:
+  backend:
     runs-on: ubuntu-latest
-    steps: 
+    defaults:
+      run:
+        working-directory: backend
+    steps:
       - uses: actions/checkout@v5
-      - run: echo "Xin chao từ runner"
-      - run: ls -la
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: backend/global.json
+      - run: dotnet --version
+      - run: dotnet build src/CrudDemo.Api/CrudDemo.Api.csproj -c Release
