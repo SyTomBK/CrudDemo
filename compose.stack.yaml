@@ -1,0 +1,57 @@
+name: crud-stack
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cruddb
+      POSTGRES_USER: crud
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Thieu DB_PASSWORD trong file .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crud -d cruddb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrator:
+    build:
+      context: ./backend
+      target: migrator
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: crud-migrator:local
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=cruddb;Username=crud;Password=${DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./backend
+      target: runtime
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: crud-api:local
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=cruddb;Username=crud;Password=${DB_PASSWORD}
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      target: runtime
+    image: crud-web:local
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  db-data:
