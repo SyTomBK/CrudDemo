@@ -59,8 +59,6 @@ jobs:
       - name: Đăng nhập GHCR
         if: github.ref == 'refs/heads/main'
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-      
-
       - name: Đẩy image
         if: github.ref == 'refs/heads/main'
         run: |
@@ -74,11 +72,23 @@ jobs:
         run: |
           docker compose -f compose.stack.yaml ps -a
           docker compose -f compose.stack.yaml logs
-
       - name: Dọn dẹp
         if: always()
         run: docker compose -f compose.stack.yaml down -v
-  
+
+  deploy:
+    needs: stack
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chuẩn bị SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "${{ vars.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Thử kết nối
+        run: ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} "docker ps --format '{{.Names}}' | grep crud"
   publish:
     needs: stack
     if: github.ref == 'refs/heads/main'
@@ -89,3 +99,5 @@ jobs:
     
     steps:
       - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+  
