@@ -83,6 +83,7 @@ jobs:
     steps:
       - name: Chuẩn bị SSH
         run: |
+          echo "Secret rỗng? ${{ secrets.SSH_PRIVATE_KEY == '' }}"
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
