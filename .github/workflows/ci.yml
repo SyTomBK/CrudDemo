@@ -86,7 +86,8 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" | tr -d '\r' > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keygen -y -f ~/.ssh/id_ed25519 > /dev/null && echo "Chìa đọc được"
+          ssh-keygen -y -f ~/.ssh/id_ed25519 > /dev/null
+          echo "Chìa đọc được"
           echo "${{ vars.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
       - name: Thử kết nối
         run: ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} "docker ps --format '{{.Names}}' | grep crud"
