@@ -14,6 +14,13 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped          # ← MỚI
+    mem_limit: 256m                  # ← MỚI
+    logging:                         # ← MỚI
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   migrator:
     image: ghcr.io/sytombk/crud-migrator:${TAG:?Thieu TAG}
@@ -22,6 +29,12 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    mem_limit: 256m                  # ← MỚI
+    logging:                         # ← MỚI
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   api:
     image: ghcr.io/sytombk/crud-api:${TAG:?Thieu TAG}
@@ -31,6 +44,12 @@ services:
       migrator:
         condition: service_completed_successfully
     restart: unless-stopped
+    mem_limit: 384m                  # ← MỚI
+    logging:                         # ← MỚI
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   web:
     image: ghcr.io/sytombk/crud-web:${TAG:?Thieu TAG}
@@ -39,6 +58,12 @@ services:
     depends_on:
       - api
     restart: unless-stopped
+    mem_limit: 64m                   # ← MỚI
+    logging:                         # ← MỚI
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   db-data:
