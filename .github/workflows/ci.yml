@@ -127,7 +127,7 @@ jobs:
       - name: Kiểm tra sau khi deploy
         run: |
           for i in $(seq 1 30); do
-            if body=$(curl -fsS "$APP_URL/api/khong-ton-tai"); then
+            if body=$(curl -fsS "$APP_URL/api/info"); then
               echo "$body"
               echo "$body" | grep -q "${{ github.sha }}" && exit 0
             fi
