@@ -33,6 +33,7 @@ ENTRYPOINT ["/bin/sh", "-c", "exec ./efbundle --connection \"$ConnectionStrings_
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
 COPY --from=build /app/publish .
+ENV ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "CrudDemo.Api.dll"]
