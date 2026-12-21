@@ -102,10 +102,11 @@ jobs:
           ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} "
             set -e
             cd /opt/crud-demo
-            export TAG=${{ github.sha }}
-            docker-compose -f compose.deploy.yaml pull
+            grep '^TAG=' .env | cut -d= -f2 > .previous_tag
+            TAG=${{ github.sha }} docker-compose -f compose.deploy.yaml pull
+            sed -i 's/^TAG=.*/TAG=${{ github.sha }}/' .env
             docker-compose -f compose.deploy.yaml up -d
-            docker-compose -f compose.deploy.yaml ps
+            docker-compose -f compose.deploy.yaml up -d
           "
       - name: Kiểm tra sau khi deploy
         run: |
