@@ -100,18 +100,18 @@ jobs:
       - name: Deploy
         run: |
           ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} bash -s <<'EOF'
-            set -e
-            cd /opt/crud-demo
-            NEW=${{ github.sha }}
-            CURRENT=$(grep '^TAG=' .env | cut -d= -f2)
-            if [ "$CURRENT" != "$NEW" ]; then
-              echo "$CURRENT" > .previous_tag
-            fi
-            TAG=$NEW docker-compose -f compose.deploy.yaml pull
-            sed -i "s/^TAG=.*/TAG=$NEW/" .env
-            docker-compose -f compose.deploy.yaml up -d
-            docker-compose -f compose.deploy.yaml ps
-            EOF
+          set -e
+          cd /opt/crud-demo
+          NEW=${{ github.sha }}
+          CURRENT=$(grep '^TAG=' .env | cut -d= -f2)
+          if [ "$CURRENT" != "$NEW" ]; then
+            echo "$CURRENT" > .previous_tag
+          fi
+          TAG=$NEW docker-compose -f compose.deploy.yaml pull
+          sed -i "s/^TAG=.*/TAG=$NEW/" .env
+          docker-compose -f compose.deploy.yaml up -d
+          docker-compose -f compose.deploy.yaml ps
+          EOF
       - name: Kiểm tra sau khi deploy
         run: |
           for i in $(seq 1 30); do
