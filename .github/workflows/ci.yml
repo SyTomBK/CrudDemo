@@ -97,6 +97,27 @@ jobs:
       - name: Thử kết nối
         run: ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} "docker ps --format '{{.Names}}' | grep crud"
 
+      - name: Deploy
+        run: |
+          ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} "
+            set -e
+            cd /opt/crud-demo
+            export TAG=${{ github.sha }}
+            docker-compose -f compose.deploy.yaml pull
+            docker-compose -f compose.deploy.yaml up -d
+            docker-compose -f compose.deploy.yaml ps
+          "
+      - name: Kiểm tra sau khi deploy
+        run: |
+          for i in $(seq 1 30); do
+            if body=$(curl -fsS https://crud.103.226.249.201.sslip.io/api/info); then
+              echo "$body"
+              echo "$body" | grep -q "${{ github.sha }}" && exit 0
+            fi
+            sleep 2
+          done
+          echo "Server chưa chạy đúng phiên bản ${{ github.sha }}"
+          exit 1
   publish:
     needs: stack
     if: github.ref == 'refs/heads/main'
