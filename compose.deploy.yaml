@@ -29,8 +29,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    mem_limit: 256m                  # ← MỚI
-    logging:                         # ← MỚI
+    mem_limit: 256m                  
+    logging:                         
       driver: json-file
       options:
         max-size: "10m"
@@ -44,8 +44,8 @@ services:
       migrator:
         condition: service_completed_successfully
     restart: unless-stopped
-    mem_limit: 384m                  # ← MỚI
-    logging:                         # ← MỚI
+    mem_limit: 384m                  
+    logging:                         
       driver: json-file
       options:
         max-size: "10m"
@@ -58,8 +58,8 @@ services:
     depends_on:
       - api
     restart: unless-stopped
-    mem_limit: 64m                   # ← MỚI
-    logging:                         # ← MỚI
+    mem_limit: 64m                   
+    logging:                         
       driver: json-file
       options:
         max-size: "10m"

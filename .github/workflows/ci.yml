@@ -90,6 +90,7 @@ jobs:
     needs: stack
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: production
       url: https://crud.103.226.249.201.sslip.io
