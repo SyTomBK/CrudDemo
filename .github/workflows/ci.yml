@@ -99,15 +99,19 @@ jobs:
 
       - name: Deploy
         run: |
-          ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} "
+          ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} bash -s <<'EOF'
             set -e
             cd /opt/crud-demo
-            grep '^TAG=' .env | cut -d= -f2 > .previous_tag
-            TAG=${{ github.sha }} docker-compose -f compose.deploy.yaml pull
-            sed -i 's/^TAG=.*/TAG=${{ github.sha }}/' .env
+            NEW=${{ github.sha }}
+            CURRENT=$(grep '^TAG=' .env | cut -d= -f2)
+            if [ "$CURRENT" != "$NEW" ]; then
+              echo "$CURRENT" > .previous_tag
+            fi
+            TAG=$NEW docker-compose -f compose.deploy.yaml pull
+            sed -i "s/^TAG=.*/TAG=$NEW/" .env
             docker-compose -f compose.deploy.yaml up -d
-            docker-compose -f compose.deploy.yaml up -d
-          "
+            docker-compose -f compose.deploy.yaml ps
+            EOF
       - name: Kiểm tra sau khi deploy
         run: |
           for i in $(seq 1 30); do
@@ -119,6 +123,36 @@ jobs:
           done
           echo "Server chưa chạy đúng phiên bản ${{ github.sha }}"
           exit 1
+
+      - name: Quay lui nếu lỗi
+        if: failure()
+        run: |
+          ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} bash -s <<'EOF'
+          set -e
+          cd /opt/crud-demo
+          NEW=${{ github.sha }}
+          CURRENT=$(grep '^TAG=' .env | cut -d= -f2)
+
+          if [ "$CURRENT" != "$NEW" ]; then
+            echo "Server chưa chuyển sang bản $NEW, không cần quay lui."
+            exit 0
+          fi
+
+          PREV=$(cat .previous_tag)
+          echo "Quay lui về bản $PREV"
+          sed -i "s/^TAG=.*/TAG=$PREV/" .env
+          docker-compose -f compose.deploy.yaml up -d
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8090/api/info | grep -q "$PREV"; then
+              echo "Đã quay lui thành công về bản $PREV"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Đã quay lui nhưng server chưa chạy được bản $PREV"
+          exit 1
+          EOF
   publish:
     needs: stack
     if: github.ref == 'refs/heads/main'
