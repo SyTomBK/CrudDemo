@@ -170,3 +170,23 @@ jobs:
           echo "Đã quay lui nhưng server chưa chạy được bản $PREV"
           exit 1
           EOF
+
+      - name: Dọn image cũ
+        continue-on-error: true
+        run: |
+          ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} bash -s <<'EOF'
+          cd /opt/crud-demo
+          CURRENT=$(grep '^TAG=' .env | cut -d= -f2)
+          PREV=$(cat .previous_tag 2>/dev/null)
+          echo "Giữ lại: $CURRENT (hiện tại) và $PREV (trước đó)"
+
+          for name in crud-api crud-migrator crud-web; do
+            repo=ghcr.io/sytombk/$name
+            for tag in $(docker images "$repo" --format '{{.Tag}}'); do
+              if [ "$tag" != "$CURRENT" ] && [ "$tag" != "$PREV" ]; then
+                echo "Xóa $repo:$tag"
+                docker rmi "$repo:$tag" || true
+              fi
+            done
+          done
+          EOF
