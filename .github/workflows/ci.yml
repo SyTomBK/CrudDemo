@@ -2,6 +2,9 @@ name: CI
 
 on: push
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -46,6 +49,7 @@ jobs:
       - run: echo "DB_PASSWORD=ci_only_pw" > .env
       - run: docker compose -f compose.stack.yaml build
       - run: docker compose -f compose.stack.yaml up -d
+
       - name: Smoke test
         run: |
           for i in $(seq 1 30); do
@@ -59,7 +63,10 @@ jobs:
 
       - name: Đăng nhập GHCR
         if: github.ref == 'refs/heads/main'
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
       - name: Đẩy image
         if: github.ref == 'refs/heads/main'
         run: |
@@ -68,11 +75,13 @@ jobs:
             docker tag $name:local ghcr.io/$OWNER/$name:$GIT_SHA
             docker push ghcr.io/$OWNER/$name:$GIT_SHA
           done
+
       - name: In log khi lỗi
         if: failure()
         run: |
           docker compose -f compose.stack.yaml ps -a
           docker compose -f compose.stack.yaml logs
+
       - name: Dọn dẹp
         if: always()
         run: docker compose -f compose.stack.yaml down -v
@@ -81,6 +90,14 @@ jobs:
     needs: stack
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://crud.103.226.249.201.sslip.io
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      APP_URL: https://crud.103.226.249.201.sslip.io
     steps:
       - name: Chuẩn bị SSH
         env:
@@ -89,13 +106,7 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          echo "Số ký tự: $(wc -c < ~/.ssh/id_ed25519)"
-          ssh-keygen -y -f ~/.ssh/id_ed25519 > /dev/null
-          echo "Chìa đọc được"
           echo "${{ vars.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-
-      - name: Thử kết nối
-        run: ssh ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} "docker ps --format '{{.Names}}' | grep crud"
 
       - name: Deploy
         run: |
@@ -112,10 +123,11 @@ jobs:
           docker-compose -f compose.deploy.yaml up -d
           docker-compose -f compose.deploy.yaml ps
           EOF
+
       - name: Kiểm tra sau khi deploy
         run: |
           for i in $(seq 1 30); do
-            if body=$(curl -fsS https://crud.103.226.249.201.sslip.io/api/info); then
+            if body=$(curl -fsS "$APP_URL/api/info"); then
               echo "$body"
               echo "$body" | grep -q "${{ github.sha }}" && exit 0
             fi
@@ -138,6 +150,11 @@ jobs:
             exit 0
           fi
 
+          if [ ! -s .previous_tag ]; then
+            echo "Không có bản trước để quay lui."
+            exit 1
+          fi
+
           PREV=$(cat .previous_tag)
           echo "Quay lui về bản $PREV"
           sed -i "s/^TAG=.*/TAG=$PREV/" .env
@@ -153,13 +170,3 @@ jobs:
           echo "Đã quay lui nhưng server chưa chạy được bản $PREV"
           exit 1
           EOF
-  publish:
-    needs: stack
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-
-    steps:
-      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
