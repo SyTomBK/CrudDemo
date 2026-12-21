@@ -99,6 +99,8 @@ jobs:
     env:
       APP_URL: https://crud.103.226.249.201.sslip.io
     steps:
+      - uses: actions/checkout@v5
+
       - name: Chuẩn bị SSH
         env:
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -107,6 +109,9 @@ jobs:
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           echo "${{ vars.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Chép file cấu hình lên server
+        run: scp compose.deploy.yaml ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }}:/opt/crud-demo/compose.deploy.yaml.new
 
       - name: Deploy
         run: |
@@ -117,10 +122,12 @@ jobs:
           CURRENT=$(grep '^TAG=' .env | cut -d= -f2)
           if [ "$CURRENT" != "$NEW" ]; then
             echo "$CURRENT" > .previous_tag
+            cp compose.deploy.yaml compose.deploy.yaml.previous
           fi
-          TAG=$NEW docker-compose -f compose.deploy.yaml pull
+          TAG=$NEW docker-compose -f compose.deploy.yaml.new pull
+          mv compose.deploy.yaml.new compose.deploy.yaml
           sed -i "s/^TAG=.*/TAG=$NEW/" .env
-          docker-compose -f compose.deploy.yaml up -d
+          docker-compose -f compose.deploy.yaml up -d --remove-orphans
           docker-compose -f compose.deploy.yaml ps
           EOF
 
@@ -157,8 +164,11 @@ jobs:
 
           PREV=$(cat .previous_tag)
           echo "Quay lui về bản $PREV"
+          if [ -f compose.deploy.yaml.previous ]; then
+            cp compose.deploy.yaml.previous compose.deploy.yaml
+          fi
           sed -i "s/^TAG=.*/TAG=$PREV/" .env
-          docker-compose -f compose.deploy.yaml up -d
+          docker-compose -f compose.deploy.yaml up -d --remove-orphans
 
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8090/api/info | grep -q "$PREV"; then
